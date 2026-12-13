@@ -44,7 +44,18 @@ e-Prokurimi ──scraper──> notices (metadata) + PDFs
 - [x] PDF parsing and cleaning, chunked by form section with page numbers (`python chunk.py`)
 - [x] bge-m3 embeddings via Ollama, stored in Postgres + pgvector (`docker compose up -d`, `python index.py`)
 - [x] Hybrid search: vector + full-text, merged with reciprocal rank fusion
-- [ ] Reranker (the 4B model still lists loosely related tenders)
+- [x] Reranker: the local model grades each candidate tender 0 to 3 (title + CPV code), with a JSON schema for the reply
+
+## Results
+
+Search test set: 11 questions in Albanian and English, the right tenders picked by hand (`python eval/retrieval.py`).
+
+| | Precision | Recall | Time per question |
+|---|---|---|---|
+| Hybrid search only | 45% | 88% | 2 s |
+| Hybrid search + reranker | **76%** | **91%** | 11 s |
+
+What I learned: grading all 15 tenders in one prompt made the 4B model lose track of the numbers (precision 58%, recall 74%). Grading one tender at a time, four in parallel, fixed it. Giving it the CPV code stopped it mixing up *sigurim* (insurance) and *siguri* (security).
 - [x] Answers with citations from Gemma 3 4B, running locally (`python ask.py "question"`)
 - [ ] Eval set, judge, CI gate
 - [ ] Guardrails and injection tests

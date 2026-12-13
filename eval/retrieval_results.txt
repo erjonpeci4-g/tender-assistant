@@ -1,0 +1,26 @@
+
+hybrid only: precision 45%, recall 88%, 2.2s per question
+  P  33%  R  67%  (6 tenders)  Cilat tendera kanë të bëjnë me sigurimin e automjeteve?
+  P  50%  R  75%  (6 tenders)  Which tenders are about buying tyres for vehicles?
+  P 100%  R  86%  (6 tenders)  Ku mund të ofroj pelet për ngrohje?
+  P  33%  R 100%  (6 tenders)  Which tenders want physical security guards for buildings?
+  P  50%  R 100%  (6 tenders)  Tendera për pako ushqimore
+  P  50%  R  75%  (6 tenders)  Which tenders are for IT equipment like computers and network devices?
+  P  17%  R 100%  (6 tenders)  A ka tender për licenca të Claude?
+  P  67%  R  67%  (6 tenders)  Which tenders are about maintaining or servicing vehicles?
+  P  67%  R 100%  (6 tenders)  Tendera për kamera sigurie
+  P  33%  R 100%  (6 tenders)  Which tenders are for website development or hosting?
+  P   0%  R 100%  (6 tenders)  Tenders for building a nuclear power plant
+
+hybrid + rerank: precision 76%, recall 91%, 11.1s per question
+  P  60%  R 100%  (5 tenders)  Cilat tendera kanë të bëjnë me sigurimin e automjeteve?
+  P  75%  R  75%  (4 tenders)  Which tenders are about buying tyres for vehicles?
+  P 100%  R  86%  (6 tenders)  Ku mund të ofroj pelet për ngrohje?
+  P  50%  R 100%  (4 tenders)  Which tenders want physical security guards for buildings?
+  P  75%  R 100%  (4 tenders)  Tendera për pako ushqimore
+  P  75%  R  75%  (4 tenders)  Which tenders are for IT equipment like computers and network devices?
+  P 100%  R 100%  (1 tenders)  A ka tender për licenca të Claude?
+  P  67%  R  67%  (6 tenders)  Which tenders are about maintaining or servicing vehicles?
+  P  67%  R 100%  (6 tenders)  Tendera për kamera sigurie
+  P  67%  R 100%  (3 tenders)  Which tenders are for website development or hosting?
+  P 100%  R 100%  (0 tenders)  Tenders for building a nuclear power plant
