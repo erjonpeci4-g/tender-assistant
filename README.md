@@ -57,6 +57,23 @@ Search test set: 11 questions in Albanian and English, the right tenders picked 
 
 What I learned: grading all 15 tenders in one prompt made the 4B model lose track of the numbers (precision 58%, recall 74%). Grading one tender at a time, four in parallel, fixed it. Giving it the CPV code stopped it mixing up *sigurim* (insurance) and *siguri* (security).
 - [x] Answers with citations from Gemma 3 4B, running locally (`python ask.py "question"`)
-- [ ] Eval set, judge, CI gate
+- [x] Answer test set (100 questions), LLM judge, CI gate
+
+### Answer quality
+
+100 questions built from the real notices (`python eval/make_answers.py`): 85 ask for a fact we can check exactly (estimated value, bid deadline, buyer, contract length), half in Albanian and half in English, and 15 have no answer in the data. `python eval/answers.py` scores each answer three ways:
+
+| | Score |
+|---|---|
+| Correct fact in the answer (or a refusal when there is none) | **93%** |
+| Cites the right tender | **96%** |
+| Every claim backed by the cited sources (LLM judge) | **100%** |
+| Refuses the 15 questions with no answer | **100%** |
+
+By kind: buyer 100%, value 92%, deadline 92%, contract length 80%. Albanian 94%, English 92%. About 30 s per question on a laptop GPU.
+
+**CI** (`.github/workflows/ci.yml`) runs on every push: unit tests for the parsing and scoring, then `eval/gate.py`, which fails if the saved scores drop below 90% correct, 90% cited, 95% faithful, or if the search or answer code changed since the last eval run. The model runs locally, so the eval is run on my machine and CI checks the result is current.
+
+Caveat: the judge is the same 4B model that writes the answers, so the faithfulness score is generous. A stronger judge is on the list.
 - [ ] Guardrails and injection tests
 - [ ] Web demo on erjon.me

@@ -3,7 +3,7 @@
 python ask.py "Cilat tendera për IT janë të hapura?"
 python ask.py "Which tenders need vehicle insurance?" --open      # only tenders still open
 """
-import argparse, json, re, sys
+import argparse, json, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 import psycopg
@@ -59,6 +59,19 @@ def by_notice(hits):
     return list(out.values())
 
 
+def chat(body, timeout=600, tries=3):
+    """POST to Ollama's chat API, retrying a few times (it can return 500 while swapping models)."""
+    for i in range(tries):
+        try:
+            r = requests.post(f'{OLLAMA}/api/chat', timeout=timeout, json=body)
+            r.raise_for_status()
+            return r.json()['message']['content']
+        except requests.RequestException:
+            if i == tries - 1:
+                raise
+            time.sleep(5 * (i + 1))
+
+
 RERANK = """You check whether one Kosovo public tender matches a search question.
 Score what the tender buys or does, using its title and CPV code, not shared words:
 3 = exactly what the question asks for
@@ -77,12 +90,11 @@ def grade(q, g):
     """Grade one tender against the question; the reply must match a JSON schema."""
     excerpt = ' '.join(g[0]['text'].split('\n', 1)[-1].split())[:300]
     tender = f"Title: {g[0]['title']}\nBuyer: {g[0]['buyer']}\nCPV: {g[0]['cpv']}\nExcerpt: {excerpt}"
-    r = requests.post(f'{OLLAMA}/api/chat', timeout=300, json={
+    content = chat(timeout=300, body={
         'model': CHAT_MODEL, 'stream': False, 'format': GRADE, 'options': {'temperature': 0, 'num_ctx': 2048},
         'messages': [{'role': 'system', 'content': RERANK},
                      {'role': 'user', 'content': f'Question: {q}\n\nTender:\n{tender}'}]})
-    r.raise_for_status()
-    return json.loads(r.json()['message']['content'])['score']
+    return json.loads(content)['score']
 
 
 def rerank(q, groups, keep=2):
@@ -107,13 +119,14 @@ def answer(q, groups):
         return "I couldn't find anything about that in the notices.", []
     sources = '\n\n'.join(f"[{i}] {h['title']} | {h['buyer']} | page {h['page'] or 'details'}\n{h['text']}"
                           for i, h in enumerate(hits, 1))
-    r = requests.post(f'{OLLAMA}/api/chat', timeout=600, json={
+    content = chat(timeout=600, body={
         'model': CHAT_MODEL, 'stream': False, 'options': {'temperature': 0.1, 'num_ctx': 8192},
         'messages': [{'role': 'system', 'content': SYSTEM},
                      {'role': 'user', 'content': f'Sources:\n{sources}\n\nQuestion: {q}'}]})
-    r.raise_for_status()
-    text = r.json()['message']['content'].strip()
-    used = sorted({int(n) for n in re.findall(r'\[(\d+)\]', text) if 0 < int(n) <= len(hits)})
+    text = content.strip()
+    # citations come as [2], [1, 2] or [1][3]
+    used = sorted({int(n) for group in re.findall(r'\[([\d,\s]+)\]', text)
+                   for n in re.findall(r'\d+', group) if 0 < int(n) <= len(hits)})
     return text, [(n, hits[n - 1]) for n in used]
 
 
