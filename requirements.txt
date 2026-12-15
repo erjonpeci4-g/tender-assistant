@@ -2,3 +2,4 @@ requests
 beautifulsoup4
 pypdf
 psycopg[binary]
+langfuse  # optional: tracing turns on only when .env has keys

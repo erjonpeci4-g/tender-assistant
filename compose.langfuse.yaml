@@ -1,0 +1,79 @@
+# Self-hosted Langfuse v3 for tracing (local only, free). Based on Langfuse's own docker-compose.
+#   docker compose -f compose.langfuse.yaml up -d     -> http://localhost:3005
+# Needs a .env next to this file (see .env.example): the project keys and a login are created on first start.
+# The app reads the same .env (LANGFUSE_HOST=http://localhost:3005); pip install langfuse to turn tracing on.
+# All secrets below are throwaway values for a machine that is never exposed to the internet.
+x-env: &env
+  DATABASE_URL: postgresql://langfuse:langfuse@lf-postgres:5432/langfuse
+  SALT: local-dev-salt
+  ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+  TELEMETRY_ENABLED: "false"
+  NEXTAUTH_URL: http://localhost:3005
+  NEXTAUTH_SECRET: local-dev-secret
+  CLICKHOUSE_MIGRATION_URL: clickhouse://lf-clickhouse:9000
+  CLICKHOUSE_URL: http://lf-clickhouse:8123
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: clickhouse
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: lf-redis
+  REDIS_PORT: "6379"
+  REDIS_AUTH: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://lf-minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9095
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+
+services:
+  langfuse-web:
+    image: langfuse/langfuse:3
+    depends_on: [lf-postgres, lf-clickhouse, lf-redis, lf-minio]
+    ports: ["127.0.0.1:3005:3000"]
+    environment:
+      <<: *env
+      # first start creates the project and a login; keys and password come from .env (not committed)
+      LANGFUSE_INIT_ORG_ID: local
+      LANGFUSE_INIT_ORG_NAME: Local
+      LANGFUSE_INIT_PROJECT_ID: tender-assistant
+      LANGFUSE_INIT_PROJECT_NAME: tender-assistant
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_LOGIN_EMAIL}
+      LANGFUSE_INIT_USER_NAME: admin
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_LOGIN_PASSWORD}
+  langfuse-worker:
+    image: langfuse/langfuse-worker:3
+    depends_on: [lf-postgres, lf-clickhouse, lf-redis, lf-minio]
+    environment:
+      <<: *env
+  lf-postgres:
+    image: postgres:17        # already on this machine
+    environment: {POSTGRES_USER: langfuse, POSTGRES_PASSWORD: langfuse, POSTGRES_DB: langfuse}
+    volumes: [lf-pg:/var/lib/postgresql/data]
+  lf-clickhouse:
+    image: clickhouse/clickhouse-server
+    user: "101:101"
+    environment: {CLICKHOUSE_DB: default, CLICKHOUSE_USER: clickhouse, CLICKHOUSE_PASSWORD: clickhouse}
+    volumes: [lf-ch:/var/lib/clickhouse, lf-ch-logs:/var/log/clickhouse-server]
+  lf-redis:
+    image: redis:7-alpine     # already on this machine
+    command: --requirepass langfuse
+  lf-minio:
+    image: minio/minio        # already on this machine
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    environment: {MINIO_ROOT_USER: minio, MINIO_ROOT_PASSWORD: miniosecret}
+    ports: ["127.0.0.1:9095:9000"]
+    volumes: [lf-minio:/data]
+volumes:
+  lf-pg:
+  lf-ch:
+  lf-ch-logs:
+  lf-minio:
