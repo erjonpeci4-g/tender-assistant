@@ -32,7 +32,6 @@ The category model is not in git, because it holds words from the tender data. B
 ## 3. Problem and depth
 
 - **Hard parts:** Albanian text, scanned PDFs, tender files spread over several notice types (B05 contract notice, B52 signing, B58 decision), and values and deadlines buried in tables.
-- **My depth:** I've built structured LLM output and tests for it at work, and I understand Kosovo procurement from inside the market.
 
 ## 4. Architecture
 
