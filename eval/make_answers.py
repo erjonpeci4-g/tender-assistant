@@ -5,13 +5,14 @@ python eval/make_answers.py   -> eval/answers.jsonl
 Every answerable question has a fact we can check exactly (a value, a date, a buyer, a duration).
 15 questions have no answer in the data, and the assistant should say so.
 """
-import json, random, re
+import json, random, re, sys
+from datetime import datetime
 from pathlib import Path
 
-import psycopg
-
 ROOT = Path(__file__).parent.parent
-DB = 'postgresql://tender:tender@localhost:5442/tender'
+sys.path.insert(0, str(ROOT))
+import index  # noqa: E402
+
 random.seed(7)
 
 TEMPLATES = {
@@ -42,12 +43,13 @@ NO_ANSWER = [
 
 
 def main():
-    with psycopg.connect(DB) as db:
-        notices = db.execute('select id, title, buyer, value_eur, deadline from notices order by id').fetchall()
-        durations = dict(db.execute(r"""
-            select distinct on (notice_id) notice_id,
-                   substring(text from 'Kohëzgjatja në muaj apo ditë\s*(\d+)')::int
-            from chunks where text ~ 'Kohëzgjatja në muaj apo ditë\s*\d+' order by notice_id, id""").fetchall())
+    with index.connect() as db:
+        notices = [(i, title, buyer, value, deadline and datetime.fromisoformat(deadline)) for i, title, buyer, value, deadline
+                   in db.execute('select id, title, buyer, value_eur, deadline from notices order by id')]
+        durations = {}
+        for i, text in db.execute('select notice_id, text from chunks order by notice_id, id'):
+            if m := re.search(r'Kohëzgjatja në muaj apo ditë\s*(\d+)', text):
+                durations.setdefault(i, int(m[1]))
     rows = []
     for kind, n in COUNTS.items():
         pool = [x for x in notices if kind != 'duration' or x[0] in durations]

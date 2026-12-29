@@ -1,21 +1,21 @@
 {
-  "code": "4a21139fee20c461",
+  "code": "f05aa46b71d91543",
   "model": "gemma3:4b",
   "questions": 100,
-  "when": "2026-12-15T10:32:14",
+  "when": "2026-12-15T21:15:10",
   "overall": {
-    "correct": 0.93,
-    "cited_right": 0.96,
+    "correct": 0.99,
+    "cited_right": 0.99,
     "faithful": 1.0
   },
   "by_kind": {
     "value": {
-      "correct": 0.96,
-      "cited_right": 0.96,
+      "correct": 1.0,
+      "cited_right": 1.0,
       "faithful": 1.0
     },
     "deadline": {
-      "correct": 0.96,
+      "correct": 1.0,
       "cited_right": 1.0,
       "faithful": 1.0
     },
@@ -25,23 +25,23 @@
       "faithful": 1.0
     },
     "duration": {
-      "correct": 0.8,
-      "cited_right": 0.867,
+      "correct": 1.0,
+      "cited_right": 1.0,
       "faithful": 1.0
     },
     "no_answer": {
-      "correct": 0.933,
+      "correct": 1.0,
       "cited_right": 0.933,
       "faithful": 1.0
     }
   },
   "by_language": {
-    "sq": 0.961,
-    "en": 0.898
+    "sq": 1.0,
+    "en": 0.98
   },
   "answered_in_question_language": {
     "sq": 1.0,
-    "en": 0.957
+    "en": 1.0
   },
-  "seconds_per_question": 62.8
+  "seconds_per_question": 4.9
 }

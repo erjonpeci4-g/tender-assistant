@@ -92,9 +92,8 @@ def code_hash():
 
 
 def false_positive_rate():
-    import psycopg
-    from index import DB
-    with psycopg.connect(DB) as db:
+    import index
+    with index.connect() as db:
         texts = [t for (t,) in db.execute('select text from chunks')]
     return sum(bool(guard.injection(t)) for t in texts), len(texts)
 

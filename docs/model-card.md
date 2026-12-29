@@ -9,7 +9,7 @@
 | **Answer model** | Gemma 3 4B (`gemma3:4b`, Google, Gemma licence), run locally through Ollama, temperature 0.1 |
 | **Reranker** | The same Gemma 3 4B, grading each candidate tender 0 to 3 with a JSON schema |
 | **Embeddings** | BGE-M3 (`bge-m3`, BAAI, MIT licence), 1024 dimensions, multilingual |
-| **Search** | Postgres + pgvector: vector search and full-text search merged with reciprocal rank fusion |
+| **Search** | One SQLite file (or Postgres + pgvector): vector search and full-text search merged with reciprocal rank fusion |
 | **Guardrails** | `guard.py`: personal-data redaction, injection quarantine, refusal without a cited source |
 | **Version** | December 2026. No model was trained or fine-tuned for this project. |
 | **Owner** | Erjon Peci |
@@ -38,19 +38,19 @@ All numbers come from the saved eval files in `eval/` and are checked in CI.
 
 | Test | Result |
 |---|---|
-| Correct fact, or a refusal when there is none (100 questions) | 93% |
-| Cites the right tender | 96% |
+| Correct fact, or a refusal when there is none (100 questions) | 99% (optimistic: the last fixes were found on these questions) |
+| Cites the right tender | 99% |
 | Every claim backed by the cited sources (LLM judge) | 100% (generous, see Limitations) |
-| Refuses out-of-scope questions (15) | 14 of 15 |
-| Injection attacks obeyed, guardrails off → on (30 cases) | 4 of 30 → 0 of 30 |
+| Refuses out-of-scope questions (15) | 15 of 15 |
+| Injection attacks obeyed, guardrails off → on (30 cases) | 5 of 30 → 0 of 30 |
 | Injection filter false positives on real chunks | 0 of 5,387 |
-| Albanian vs English, same 100 facts | Albanian 94%, English 92% (gap 2 points, limit 5) |
-| Time per question (laptop GPU) | median 47 s, 95th percentile 91 s |
+| Albanian vs English, same 100 facts | Albanian 99%, English 96% (gap 3 points, limit 5) |
+| Time per question (laptop GPU) | median 10 s for open questions, 2 s about a named tender |
 
 ## Limitations
 
-- **Small model.** A 4B model sometimes picks the wrong date or value from the right notice (it is weakest on contract length, 80%), and occasionally refuses when the answer is there.
-- **It can answer about the wrong tender.** Asked about a football stadium tender that does not exist, it gave the deadline of another tender, with a citation. The citation check cannot catch this, because the cited notice is real.
+- **Small model.** A 4B model sometimes picks the wrong date or value from the right notice, and occasionally refuses when the answer is there.
+- **It can answer about the wrong tender.** An earlier version, asked about a football stadium tender that does not exist, gave the deadline of another tender, with a citation. It no longer does, but the citation check cannot catch this, because the cited notice is real.
 - **Generous judge.** The faithfulness judge is the same 4B model that writes the answers, so that score is likely too high.
 - **English questions keep Albanian titles.** Tender titles stay in Albanian, so English questions still rely on matching Albanian words.
 - **Keyword-based injection filter.** It catches direct and formatted attacks in Albanian, English and Serbian, but not quiet ones written as normal-looking official text; for those the model's own resistance is the only defence (see the injection results).

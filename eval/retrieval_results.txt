@@ -1,5 +1,5 @@
 
-hybrid only: precision 45%, recall 88%, 2.2s per question
+hybrid only: precision 45%, recall 88%, 0.4s per question
   P  33%  R  67%  (6 tenders)  Cilat tendera kanë të bëjnë me sigurimin e automjeteve?
   P  50%  R  75%  (6 tenders)  Which tenders are about buying tyres for vehicles?
   P 100%  R  86%  (6 tenders)  Ku mund të ofroj pelet për ngrohje?
@@ -12,7 +12,7 @@ hybrid only: precision 45%, recall 88%, 2.2s per question
   P  33%  R 100%  (6 tenders)  Which tenders are for website development or hosting?
   P   0%  R 100%  (6 tenders)  Tenders for building a nuclear power plant
 
-hybrid + rerank: precision 76%, recall 91%, 11.1s per question
+hybrid + rerank: precision 76%, recall 91%, 5.0s per question
   P  60%  R 100%  (5 tenders)  Cilat tendera kanë të bëjnë me sigurimin e automjeteve?
   P  75%  R  75%  (4 tenders)  Which tenders are about buying tyres for vehicles?
   P 100%  R  86%  (6 tenders)  Ku mund të ofroj pelet për ngrohje?

@@ -1,0 +1,102 @@
+{
+ "01": [
+  "Farming",
+  "Bujqësi"
+ ],
+ "02": [
+  "Forestry and firewood",
+  "Pylltari dhe dru zjarri"
+ ],
+ "15": [
+  "Food and drinks",
+  "Ushqim dhe pije"
+ ],
+ "17": [
+  "Textiles",
+  "Tekstil"
+ ],
+ "18": [
+  "Clothing",
+  "Veshje"
+ ],
+ "20": [
+  "Wood products",
+  "Prodhime druri"
+ ],
+ "21": [
+  "Paper",
+  "Letër"
+ ],
+ "22": [
+  "Printing",
+  "Shtypshkrim"
+ ],
+ "24": [
+  "Chemicals",
+  "Kimikate"
+ ],
+ "25": [
+  "Rubber and plastic",
+  "Gomë dhe plastikë"
+ ],
+ "28": [
+  "Manufactured goods",
+  "Prodhime të fabrikuara"
+ ],
+ "29": [
+  "Machinery",
+  "Makineri"
+ ],
+ "30": [
+  "Office and computers",
+  "Zyrë dhe kompjuterë"
+ ],
+ "31": [
+  "Electrical equipment",
+  "Pajisje elektrike"
+ ],
+ "32": [
+  "TV, radio and phones",
+  "TV, radio dhe telefona"
+ ],
+ "33": [
+  "Medical supplies",
+  "Pajisje mjekësore dhe barna"
+ ],
+ "34": [
+  "Vehicles and parts",
+  "Automjete dhe pjesë"
+ ],
+ "36": [
+  "Furniture and household",
+  "Mobile dhe pajisje shtëpie"
+ ],
+ "45": [
+  "Construction",
+  "Ndërtim"
+ ],
+ "50": [
+  "Repair and maintenance",
+  "Riparim dhe mirëmbajtje"
+ ],
+ "60": [
+  "Transport",
+  "Transport"
+ ],
+ "66": [
+  "Finance and insurance",
+  "Financa dhe sigurime"
+ ],
+ "72": [
+  "Computer services",
+  "Shërbime kompjuterike"
+ ],
+ "73": [
+  "Research and consulting",
+  "Hulumtim dhe këshillim"
+ ],
+ "74": [
+  "Professional services",
+  "Shërbime profesionale"
+ ]
+}

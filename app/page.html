@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kosovo Tenders</title>
+<link rel="icon" href="/crest" type="image/svg+xml">
+<style>
+@font-face{font-family:"Inter Tight";src:url(/font) format("woff2");font-weight:100 900;font-display:swap}
+/* Each colour means one thing: blue can be clicked, orange is running out of time, yellow is the proof. */
+:root{--act:#2463eb;--soon:#c2410c;--proof:#ffe27a;--ink:#111;--soft:#5b5f66;--line:#dfe1e5;--panel:#f3f4f6}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.5 "Inter Tight",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,dl,dd,blockquote{margin:0;padding:0}
+ul{list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--act);outline-offset:3px}
+#app{max-width:960px;margin:auto;padding:28px 20px 72px}
+.soft{color:var(--soft)}
+.link{padding:0;border:0;background:none;color:var(--act);font-weight:500;text-decoration:none}
+.link:hover{text-decoration:underline;text-underline-offset:4px}
+
+header{display:flex;align-items:center;gap:12px}
+header img{width:34px;height:auto}
+header b{flex:1;font-size:19px;font-weight:600;letter-spacing:-.015em}
+#lang{display:flex;gap:18px}
+#lang button{padding:8px 0;border:0;border-bottom:2px solid transparent;background:none;color:var(--soft);font-weight:500}
+#lang button:hover{color:var(--ink)}
+#lang [aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+
+#hero{padding:64px 0 60px}
+h1{max-width:15em;font-size:clamp(34px,6vw,58px);line-height:1.04;font-weight:600;letter-spacing:-.035em;text-wrap:balance}
+#hero>p{max-width:33em;margin-top:16px;color:var(--soft);font-size:19px;text-wrap:pretty}
+.ask{display:flex;gap:8px}
+.ask input{flex:1;height:52px;padding:0 16px;border:1px solid var(--ink);border-radius:10px;background:#fff}
+.ask input:focus{outline:2px solid var(--act);outline-offset:-1px;border-color:var(--act)}
+::placeholder{color:#6d7178;opacity:1}
+.ask button{height:52px;padding:0 22px;border:0;border-radius:10px;background:var(--act);color:#fff;font-weight:600;white-space:nowrap}
+.ask button:hover{background:#1a4fc4}
+.ask button:disabled{background:var(--line);color:var(--soft)}
+#find{margin-top:36px}
+#find label{display:block;margin-bottom:10px;font-weight:600}
+#find .ask input,#find .ask button{height:60px;font-size:19px}
+#tries{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:14px}
+
+#head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 24px}
+h2{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+#sort{display:flex;gap:18px}
+#sort button{padding:4px 0;white-space:nowrap;border:0;border-bottom:2px solid transparent;background:none;color:var(--soft);font-weight:500}
+#sort button:hover{color:var(--ink)}
+#sort [aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+#note{margin-top:6px;color:var(--soft)}
+#note.bad{color:var(--ink);font-weight:600}
+#bar{height:3px;margin-top:14px;border-radius:2px;background:var(--line);overflow:hidden}
+#bar i{display:block;width:0;height:100%;background:var(--act);transition:width .6s}
+#bar.wait i{width:30%;animation:run 1.1s ease-in-out infinite alternate}
+@keyframes run{to{margin-left:70%}}
+#kinds{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#kinds button{padding:7px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px;font-weight:500}
+#kinds button:hover{border-color:var(--ink)}
+#kinds [aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+#kinds span{margin-left:6px;color:var(--soft);font-weight:400}
+#kinds [aria-pressed=true] span{color:#c9ccd1}
+
+#list{margin-top:22px;border-top:1px solid var(--ink);transition:opacity .2s}
+#list.wait{opacity:.35}
+.item{border-bottom:1px solid var(--line)}
+.item.open{border-color:var(--ink)}
+.item h3{font-size:inherit;font-weight:inherit}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 108px 122px 20px;gap:4px 20px;align-items:center;width:100%;padding:17px 0;border:0;background:none;text-align:left}
+.top b{display:block;font-size:20px;line-height:1.25;font-weight:600;letter-spacing:-.015em;text-wrap:pretty;overflow-wrap:anywhere}
+.top:hover b{color:var(--act)}
+.top small{display:block;margin-top:3px;font-size:16px;line-height:1.35;color:var(--soft)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.soon{color:var(--soon);font-weight:600}
+.top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;transition:transform .3s}
+.open .top svg{transform:rotate(180deg)}
+
+.body{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:40px;align-items:start;padding:10px 0 40px}
+.fresh{animation:in .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+.body h4{margin:0 0 12px;font-size:19px;line-height:1.3;font-weight:600}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.quick button{padding:8px 14px;border:1px solid var(--act);border-radius:10px;background:#fff;color:var(--act);font-size:16px;font-weight:500}
+.quick button:hover:enabled{background:#eef3fe}
+.quick button:disabled{border-color:var(--line);color:var(--soft)}
+.turn{margin-bottom:26px}
+.turn>p:first-child{color:var(--soft);font-weight:500}
+.said{display:grid;gap:8px;margin-top:4px;font-size:19px;line-height:1.45;overflow-wrap:anywhere}
+.said li{position:relative;padding-left:18px}
+.said li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.thinking::after{content:"";display:block;width:120px;height:3px;margin-top:12px;border-radius:2px;background:linear-gradient(90deg,var(--line) 30%,var(--act) 50%,var(--line) 70%) 0/300% 100%;animation:think 1.2s linear infinite}
+@keyframes think{from{background-position:100% 0}to{background-position:0 0}}
+.proof{margin-top:12px;padding:14px 16px;border-radius:10px;background:var(--panel);font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.proof b{display:block;margin-bottom:4px;font-size:15px;font-weight:500;color:var(--soft)}
+mark{padding:1px 3px;border-radius:3px;background:var(--proof);color:inherit;font-weight:600}
+details{margin-top:10px}
+summary{width:max-content;color:var(--act);font-weight:500;cursor:pointer}
+details .proof{white-space:pre-line}
+dl{display:grid;gap:14px;font-size:16px;line-height:1.4}
+dt{color:var(--soft)}
+dd{font-weight:500;overflow-wrap:anywhere}
+dd small{display:block;margin-top:5px;font-size:15px;font-weight:400;color:var(--soft)}
+select{width:100%;height:42px;margin-top:4px;padding:0 10px;border:1px solid var(--act);border-radius:10px;background:#fff;color:var(--act);font-weight:500}
+.facts .link{display:inline-block;margin-top:18px}
+footer{margin-top:40px;color:var(--soft);font-size:16px;text-wrap:pretty}
+
+@media(max-width:700px){
+  #app{padding-top:18px}
+  #hero{padding:40px 0 44px}
+  #hero>p{font-size:18px}
+  #find .ask{flex-direction:column}
+  #find .ask input{flex:none}
+  #lang{gap:14px}
+  .top{grid-template-columns:minmax(0,1fr) auto 20px;align-items:start}
+  .top span:first-child{grid-column:1/3}
+  .top svg{grid-column:3;grid-row:1;margin-top:3px}
+  .num{grid-row:2;text-align:left}
+  .num+.num{text-align:right}
+  .body{grid-template-columns:1fr;gap:30px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><img src="/crest" alt="" width="658" height="729"><b id="name"></b>
+    <div id="lang"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="sq" lang="sq">Shqip</button></div>
+  </header>
+  <main>
+    <section id="hero">
+      <h1 id="hello"></h1>
+      <p id="intro"></p>
+      <form id="find">
+        <label for="work"></label>
+        <div class="ask"><input id="work" maxlength="200" autocomplete="off"><button></button></div>
+        <div id="tries"></div>
+      </form>
+    </section>
+    <section aria-labelledby="count">
+      <div id="head"><h2 id="count" role="status"></h2><div id="sort"></div><button type="button" class="link" id="all"></button></div>
+      <p id="note"></p>
+      <div id="bar"><i></i></div>
+      <div id="kinds"></div>
+      <div id="list"></div>
+    </section>
+  </main>
+  <footer id="foot"></footer>
+</div>
+<script>
+const WORDS = {
+  en: {
+    name: 'Kosovo Tenders', hello: 'Find a public tender for your company',
+    intro: 'An AI assistant for what Kosovo’s public institutions are buying right now. It finds the tenders that fit you and reads the notices for you.',
+    work: 'What does your company do?', hint: 'We build and renovate', find: 'Find tenders',
+    tries: ['We sell medical supplies', 'We offer insurance', 'Construction company'],
+    open: (n) => `${n} open ${n === 1 ? 'tender' : 'tenders'}`, close: (n, q) => `${n} ${n === 1 ? 'tender' : 'tenders'} close to “${q}”`,
+    none: (q) => `Nothing close to “${q}” right now`, finding: (q) => `Looking for “${q}”`, nothing: 'No open tenders right now',
+    best: 'Closest first', all: (n) => `Show all ${n}`, sort: ['Closing soon', 'Highest value', 'Newest'], every: 'All', more: 'More', less: 'Less', loose: 'No category',
+    start: 'Getting the newest tenders', first: 'The first time takes about 5 minutes. You can use each tender as soon as it appears.',
+    looking: 'Checking for new tenders', reading: (a, b) => `Reading new tender ${a} of ${b}`,
+    days: (n) => n === 0 ? 'Closes today' : n === 1 ? 'Closes tomorrow' : `${n} days left`,
+    help: 'Ask about this tender', quick: ['What documents do I need?', 'How long is the contract?'],
+    type: 'Type your own question', ask: 'Ask', thinking: 'Reading the notice', from: (p) => `From the official notice, page ${p}`, where: 'Show where it says this',
+    original: 'Title in the notice', closes: 'Closes', value: 'Estimated value', kind: 'Category', guess: 'Chosen by the AI. Change it if it’s wrong.', notice: 'Open the official notice',
+    foot: ['The tenders come from ', ', the government’s tender site. This is my own project, not an official one. The AI can make mistakes, so check the notice before you bid.'],
+    errors: { ollama: 'Ollama is not answering. Open Ollama, then try again.', portal: 'The government’s tender site is not answering. Try again later.',
+      question: 'Write a little more, up to 300 letters.', stopped: 'The app has stopped. Run “python start.py” again.', broken: 'Something went wrong. Please try again.' },
+  },
+  sq: {
+    name: 'Tenderët e Kosovës', hello: 'Gjej një tender publik për kompaninë tënde',
+    intro: 'Një asistent me AI për atë që institucionet publike të Kosovës po blejnë tani. I gjen tenderët që të përshtaten dhe i lexon njoftimet për ty.',
+    work: 'Çfarë bën kompania jote?', hint: 'Ndërtojmë dhe renovojmë', find: 'Gjej tenderë',
+    tries: ['Shesim pajisje mjekësore', 'Ofrojmë sigurime', 'Kompani ndërtimi'],
+    open: (n) => `${n} ${n === 1 ? 'tender i hapur' : 'tenderë të hapur'}`, close: (n, q) => `${n} ${n === 1 ? 'tender' : 'tenderë'} afër “${q}”`,
+    none: (q) => `Për momentin asgjë afër “${q}”`, finding: (q) => `Duke kërkuar “${q}”`, nothing: 'Për momentin nuk ka tenderë të hapur',
+    best: 'Më të afërtit të parët', all: (n) => `Shfaqi të gjithë (${n})`, sort: ['Afati', 'Vlera', 'Më të rinjtë'], every: 'Të gjithë', more: 'Më shumë', less: 'Më pak', loose: 'Pa kategori',
+    start: 'Duke i marrë tenderët më të rinj', first: 'Herën e parë zgjat rreth 5 minuta. Çdo tender mund ta përdorësh sapo të shfaqet.',
+    looking: 'Duke kërkuar tenderë të rinj', reading: (a, b) => `Duke lexuar tenderin e ri ${a} nga ${b}`,
+    days: (n) => n === 0 ? 'Mbyllet sot' : n === 1 ? 'Mbyllet nesër' : `Edhe ${n} ditë`,
+    help: 'Pyet për këtë tender', quick: ['Cilat dokumente më duhen?', 'Sa zgjat kontrata?'],
+    type: 'Shkruaj pyetjen tënde', ask: 'Pyet', thinking: 'Duke lexuar njoftimin', from: (p) => `Nga njoftimi zyrtar, faqja ${p}`, where: 'Shfaq ku shkruan kjo',
+    original: 'Titulli në njoftim', closes: 'Mbyllet', value: 'Vlera e parashikuar', kind: 'Kategoria', guess: 'E zgjodhi AI. Ndryshoje nëse është gabim.', notice: 'Hape njoftimin zyrtar',
+    foot: ['Tenderët vijnë nga ', ', faqja e qeverisë për tenderë. Ky është projekti im, jo faqe zyrtare. AI mund të gabojë, prandaj shiko njoftimin para se të ofertosh.'],
+    errors: { ollama: 'Ollama nuk po përgjigjet. Hape Ollama-n, pastaj provo përsëri.', portal: 'Faqja e qeverisë për tenderë nuk po përgjigjet. Provo më vonë.',
+      question: 'Shkruaj pak më shumë, deri në 300 shkronja.', stopped: 'Aplikacioni është ndalur. Nise përsëri me “python start.py”.', broken: 'Diçka shkoi keq. Provo përsëri.' },
+  },
+};
+const SOON = 3, CHIPS = 4;
+const $ = (id) => document.getElementById(id);
+const saved = (key, or) => { try { return JSON.parse(localStorage[key]); } catch { return or; } };
+const keep = (key, value) => { localStorage[key] = JSON.stringify(value); };
+
+let lang = saved('lang', navigator.language).startsWith('sq') ? 'sq' : 'en';
+let state = { tenders: [], categories: {}, busy: true, done: 0, total: 0, error: '' };
+let placed = saved('placed', {});        // tender id -> the category a person chose ('' = none)
+let order = 0, kind = null, more = false; // how the list is sorted, and the category it shows
+let match = null;                        // { text, ids }: the tenders close to a company; ids is null while it looks
+let open = null, fresh = null, error = '';
+const talks = { en: {}, sq: {} }, drafts = {}; // tender id -> its questions and answers, and what is being typed
+
+const w = () => WORDS[lang];
+const oops = (key) => w().errors[key] ?? w().errors.broken;
+const category = (c) => c ? state.categories[c][lang === 'sq' ? 1 : 0] : w().loose;
+const where = (t) => placed[t.id] ?? t.code;
+const name = (t) => lang === 'en' && t.english || t.title;
+// many buyers are stored in capitals; short words and initials stay as Albanian writes them
+const SMALL = /^(e|i|të|te|së|se|dhe|për|per|në|ne|me|sh\.?a\.?|sh\.?p\.?k\.?)$/i;
+const loud = (s) => { s = s.split(' ').filter((x) => !SMALL.test(x)).join(' '); return s === s.toUpperCase(); };
+const calm = (s) => !loud(s) ? s : s.split(' ').map((x, i) => i && SMALL.test(x) ? x.toLowerCase()
+  : x === x.toUpperCase() && x.replace(/[^\p{L}]/gu, '').length > 4 ? x.toLowerCase().replace(/\p{L}+/gu, (y) => y[0].toUpperCase() + y.slice(1)) : x).join(' ');
+const time = (iso) => new Date(iso.replace(' ', 'T'));
+const day = (iso) => {
+  const d = time(iso);
+  return lang === 'sq' ? `${d.getDate()} ${MONTHS_SQ[d.getMonth()]} ${d.getFullYear()}` : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+const daysLeft = (iso) => Math.round((time(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+const euro = (v) => '€' + v.toLocaleString(lang === 'sq' ? 'de' : 'en-GB', { maximumFractionDigits: 0 });
+
+// Everything from tenders and from the model goes in as plain text, never as HTML.
+function el(tag, props = {}, ...children) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children.filter((c) => c || c === 0));
+  return e;
+}
+const button = (textContent, onclick, className = '', pressed) => {
+  const b = el('button', { type: 'button', textContent, onclick, className });
+  if (pressed !== undefined) b.setAttribute('aria-pressed', pressed);
+  return b;
+};
+
+/* The proof: amounts, dates and lengths that are in the answer, marked where the notice says them. */
+const MONTHS = 'january february march april may june july august september october november december'.split(' ');
+const MONTHS_SQ = 'janar shkurt mars prill maj qershor korrik gusht shtator tetor nëntor dhjetor'.split(' ');
+const month = (s) => Math.max(MONTHS.indexOf(s), MONTHS_SQ.indexOf(s)) + 1;
+const FACT = /(?<![\p{L}\d])(?:në muaj \d+|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}\.? [a-zë]{3,9} \d{4}|[a-z]{3,9} \d{1,2}, \d{4}|\d[\d.,]*(?: ?(?:muaj|ditë|vite?|vjet|vje[çcq]are|months?|days?|years?|%|€|euro?))?)/giu;
+function key(s) {
+  s = s.toLowerCase();
+  let m;
+  if ((m = s.match(/^në muaj (\d+)$/))) return `n${+m[1]}months`;
+  if ((m = s.match(/^(\d+)[./](\d+)[./](\d{4})$/))) return `d${+m[1]}/${+m[2]}/${m[3]}`;
+  if ((m = s.match(/^(\d+)\.? ([a-zë]+) (\d{4})$/)) && month(m[2])) return `d${+m[1]}/${month(m[2])}/${m[3]}`;
+  if ((m = s.match(/^([a-z]+) (\d+), (\d{4})$/)) && month(m[1])) return `d${+m[2]}/${month(m[1])}/${m[3]}`;
+  const [, number, unit] = s.match(/^([\d.,]+) ?(.*)$/) ?? [];
+  if (!number) return null;
+  let n = number.replace(/[.,]+$/, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(n)) n = n.replaceAll('.', '').replace(',', '.');
+  n = parseFloat(n.replaceAll(',', ''));
+  const length = /^(muaj|month)/.test(unit) ? 'months' : /^(ditë|day)/.test(unit) ? 'days' : /^(vi|vj|year)/.test(unit) ? 'years' : unit === '%' ? '%' : '';
+  return n >= 100 || length ? `n${n}${length}` : null; // a small number alone says nothing
+}
+// an answer that says the notice has nothing on it has no proof to show
+const NOTHING = /\b(?:not (?:specified|stated|mentioned|provided|given|say)|no information|nuk (?:është|eshte|janë|jane|ka|përmend|specifik))/i;
+const wanted = (text) => new Set((text.match(FACT) ?? []).map(key).filter(Boolean));
+// the form prints 8 months as "në muaj 8 apo ditë" and 60 days as "në muaj apo ditë 60"
+const readable = (text) => text.replace(/Kohëzgjatja në muaj[ \t]*(\d*)[ \t]*apo ditë[ \t]*(\d*)/g, (all, m, d) => m ? `Kohëzgjatja: ${m} muaj` : d ? `Kohëzgjatja: ${d} ditë` : all);
+
+/* One short quote with the fact marked, or the whole passage behind a link when no fact can be pointed at. */
+function proof(turn) {
+  const look = wanted(turn.answer), passages = turn.passages.filter((p) => p.page).sort((a, b) => a.page - b.page);
+  for (const p of passages) {
+    const text = readable(p.text).replace(/\s+/g, ' ');
+    const hit = [...text.matchAll(FACT)].find((m) => look.has(key(m[0])));
+    if (!hit) continue;
+    let from = Math.max(0, hit.index - 110), to = Math.min(text.length, hit.index + hit[0].length + 70);
+    if (from) from = text.indexOf(' ', from) + 1;
+    if (to < text.length) to = text.lastIndexOf(' ', to);
+    to = Math.max(to, hit.index + hit[0].length);
+    return el('blockquote', { className: 'proof', lang: 'sq' }, el('b', { lang, textContent: w().from(p.page) }), (from ? '… ' : '') + text.slice(from, hit.index),
+      el('mark', { textContent: hit[0] }), text.slice(hit.index + hit[0].length, to) + (to < text.length ? ' …' : ''));
+  }
+  if (!passages.length) return null;
+  return el('details', {}, el('summary', { textContent: w().where }),
+    el('blockquote', { className: 'proof', lang: 'sq' }, el('b', { lang, textContent: w().from(passages[0].page) }), readable(passages[0].text)));
+}
+
+function written(text) {
+  const out = [];
+  for (const line of text.replaceAll('**', '').replace(/\s*\[[\d,. ]+\]/g, '').split('\n').map((l) => l.trim()).filter(Boolean)) {
+    const item = line.match(/^(?:[*•-]|\d+\.)\s+(.*)/);
+    if (!item) out.push(el('p', { textContent: line }));
+    else {
+      if (out.at(-1)?.tagName !== 'UL') out.push(el('ul', { className: 'said' }));
+      out.at(-1).append(el('li', { textContent: item[1] }));
+    }
+  }
+  return el('div', { className: 'said' }, ...out);
+}
+
+/* ---------- the list ---------- */
+function shown() {
+  const t = [...state.tenders];
+  if (match?.ids) return match.ids.map((id) => t.find((x) => x.id === id)).filter(Boolean);
+  const by = [(a, b) => a.deadline < b.deadline ? -1 : 1, (a, b) => (b.value_eur ?? 0) - (a.value_eur ?? 0), () => 0][order]; // they come newest first
+  return t.filter((x) => kind === null || where(x) === kind).sort(by);
+}
+
+function item(t) {
+  const left = daysLeft(t.deadline), isOpen = open === t.id;
+  const top = el('button', { type: 'button', className: 'top', onclick: () => toggle(t.id) },
+    el('span', {}, el('b', { lang: name(t) === t.title ? 'sq' : 'en', textContent: name(t) }), el('small', { lang: 'sq', textContent: calm(t.buyer) })),
+    el('span', { className: 'num', textContent: t.value_eur ? euro(t.value_eur) : '' }),
+    el('span', { className: left <= SOON ? 'num soon' : 'num', textContent: w().days(left) }));
+  top.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>');
+  top.setAttribute('aria-expanded', isOpen);
+  top.dataset.key = `top${t.id}`;
+  return el('article', { className: isOpen ? 'item open' : 'item', id: `t${t.id}` }, el('h3', {}, top), isOpen && inside(t));
+}
+
+function inside(t) {
+  const talk = talks[lang][t.id] ?? [], busy = talk.some((x) => !x.answer && !x.error);
+  const box = el('input', { value: drafts[t.id] ?? '', maxLength: 250, placeholder: w().type, ariaLabel: w().type, autocomplete: 'off' });
+  const go = el('button', { textContent: w().ask, disabled: busy || !box.value.trim() });
+  box.dataset.key = `box${t.id}`;
+  box.oninput = () => { drafts[t.id] = box.value; go.disabled = busy || !box.value.trim(); };
+  const fact = (label, ...value) => [el('dt', { textContent: label }), el('dd', {}, ...value)];
+  let pick = category(where(t));
+  if (t.by === 'ai') {
+    pick = el('select', { ariaLabel: w().kind, onchange: () => { placed[t.id] = pick.value; keep('placed', placed); draw(); } },
+      ...Object.keys(state.categories).sort().map((c) => el('option', { value: c, textContent: category(c), selected: c === where(t) })), el('option', { value: '', textContent: w().loose, selected: !where(t) }));
+    pick.dataset.key = `pick${t.id}`;
+  }
+  const facts = el('div', { className: 'facts' }, el('dl', {},
+    ...(name(t) === t.title ? [] : [el('div', {}, ...fact(w().original, el('span', { lang: 'sq', textContent: t.title })))]),
+    el('div', {}, ...fact(w().closes, `${day(t.deadline)}, ${t.deadline.slice(11, 16)}`)),
+    ...(t.value_eur ? [el('div', {}, ...fact(w().value, euro(t.value_eur)))] : []),
+    el('div', {}, ...fact(w().kind, pick, t.by === 'ai' && !(t.id in placed) && el('small', { textContent: w().guess })))),
+  el('a', { className: 'link', href: t.url, target: '_blank', rel: 'noopener', textContent: `${w().notice} ↗` }));
+  const asked = new Set(talk.map((x) => x.question)), quick = w().quick.filter((q) => !asked.has(q));
+  const chat = el('div', {}, el('h4', { textContent: w().help }), ...talk.map((x) => el('div', { className: 'turn' }, el('p', { textContent: x.question }),
+    x.error ? el('p', { className: 'said', textContent: oops(x.error), role: 'alert' }) : x.answer ? written(x.answer) : el('p', { className: 'said thinking', textContent: w().thinking, role: 'status' }),
+    x.answer && !NOTHING.test(x.answer) && proof(x))),
+  quick.length > 0 && el('div', { className: 'quick' }, ...quick.map((q) => Object.assign(button(q, () => ask(t, q)), { disabled: busy }))),
+  el('form', { className: 'ask', onsubmit: (e) => { e.preventDefault(); if (!go.disabled) { drafts[t.id] = ''; ask(t, box.value); } } }, box, go));
+  return el('div', { className: fresh === t.id ? 'body fresh' : 'body' }, chat, facts);
+}
+
+function draw() {
+  const focus = document.activeElement, at = focus?.dataset?.key, caret = focus?.selectionStart;
+  const s = state, n = s.tenders.length, looking = match && !match.ids, list = shown();
+  document.documentElement.lang = lang;
+  document.title = $('name').textContent = w().name;
+  for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  $('hello').textContent = w().hello;
+  $('intro').textContent = w().intro;
+  $('find').querySelector('label').textContent = w().work;
+  $('work').placeholder = w().hint;
+  $('find').querySelector('.ask button').textContent = w().find;
+  $('find').querySelector('.ask button').disabled = !n || looking;
+  $('tries').replaceChildren(...(n ? w().tries.map((q) => button(q, () => { $('work').value = q; find(q); }, 'link')) : []));
+
+  $('count').textContent = looking ? w().finding(match.text) : match ? (list.length ? w().close(list.length, match.text) : w().none(match.text))
+    : n ? w().open(n) : s.busy ? w().start : w().nothing;
+  $('note').textContent = error || s.error ? oops(error || s.error) : looking ? '' : match ? (list.length > 1 ? w().best : '') : !s.busy ? '' : s.total ? w().reading(Math.min(s.done + 1, s.total), s.total) + (s.total > 5 ? `. ${w().first}` : '') : w().looking;
+  $('note').className = error || s.error ? 'bad' : '';
+  $('note').hidden = !$('note').textContent;
+  $('bar').hidden = !looking && (match || !s.busy);
+  $('bar').className = looking || !s.total ? 'wait' : '';
+  $('bar').firstChild.style.width = looking || !s.total ? '' : `${100 * s.done / s.total}%`;
+  $('all').hidden = !match || looking;
+  $('all').textContent = w().all(n);
+  $('sort').hidden = !!match || n < 2;
+  $('sort').replaceChildren(...w().sort.map((label, i) => button(label, () => { order = i; draw(); }, '', order === i)));
+
+  const counts = {};
+  for (const t of s.tenders) counts[where(t)] = (counts[where(t)] ?? 0) + 1;
+  if (kind !== null && !counts[kind]) kind = null;
+  const kinds = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+  const some = more ? kinds : kinds.filter((c, i) => i < CHIPS || c === kind);
+  $('kinds').hidden = !!match || kinds.length < 2;
+  $('kinds').replaceChildren(button(w().every, () => { kind = null; draw(); }, '', kind === null),
+    ...some.map((c) => { const b = button(category(c), () => { kind = kind === c ? null : c; draw(); }, '', kind === c); b.append(el('span', { textContent: counts[c] })); return b; }),
+    ...(kinds.length > CHIPS ? [button(more ? w().less : w().more, () => { more = !more; draw(); }, 'link')] : []));
+
+  $('list').className = looking ? 'wait' : '';
+  $('list').hidden = !list.length;
+  $('list').replaceChildren(...list.map(item));
+  fresh = null;
+  $('foot').replaceChildren(w().foot[0], el('a', { className: 'link', href: 'https://e-prokurimi.rks-gov.net', target: '_blank', rel: 'noopener', textContent: 'e-Prokurimi' }), w().foot[1]);
+
+  if (at) {
+    const same = document.querySelector(`[data-key="${at}"]`);
+    same?.focus({ preventScroll: true });
+    if (caret != null && same?.setSelectionRange) same.setSelectionRange(caret, caret);
+  }
+}
+
+/* ---------- what people do ---------- */
+function toggle(id, push = true) {
+  const top = () => document.querySelector(`[data-key="top${id}"]`)?.getBoundingClientRect().top ?? 0, before = top();
+  open = open === id ? null : id;
+  fresh = open;
+  if (push) history.pushState(null, '', open ? `#${open}` : location.pathname);
+  draw();
+  scrollBy(0, top() - before); // the one above may have closed: keep this one where it was
+}
+// the browser's Back button closes a tender, it does not leave the app
+onpopstate = () => { open = +location.hash.slice(1) || null; draw(); };
+
+async function post(url, body) {
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return await r.json();
+  } catch { return { error: 'stopped' }; }
+}
+
+async function find(text) {
+  text = text.trim().replace(/\s+/g, ' ');
+  if (!text || !state.tenders.length) return;
+  const mine = match = { text, ids: null };
+  error = ''; open = null;
+  history.replaceState(null, '', location.pathname);
+  draw();
+  const said = await post('/match', { text });
+  if (match !== mine) return;
+  if (said.error) { match = null; error = said.error; } else match.ids = said.ids;
+  draw();
+  if ($('head').getBoundingClientRect().top > innerHeight * .6) $('head').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function ask(t, question) {
+  const turn = { question: question.trim(), answer: '', passages: [], error: '' };
+  (talks[lang][t.id] ??= []).push(turn);
+  draw();
+  const said = await post('/ask', { question: turn.question, tender: t.id, lang });
+  Object.assign(turn, said);
+  draw();
+}
+
+async function poll() {
+  const before = JSON.stringify(state);
+  try { state = await (await fetch('/state')).json(); } catch { if (state.busy) setTimeout(poll, 3000); return; }
+  if (JSON.stringify(state) !== before) draw();
+  if (state.busy) setTimeout(poll, 1500);
+}
+for (const b of $('lang').children) b.onclick = () => { lang = b.dataset.lang; keep('lang', lang); draw(); };
+$('find').onsubmit = (e) => { e.preventDefault(); find($('work').value); };
+$('all').onclick = () => { match = null; $('work').value = ''; draw(); };
+open = +location.hash.slice(1) || null;
+draw();
+poll();
+</script>
+</body>
+</html>

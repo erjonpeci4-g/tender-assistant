@@ -1,0 +1,12 @@
+{
+  "TUNE": {
+    "precision": 0.7,
+    "recall": 0.64,
+    "first_is_right": "10 of 13"
+  },
+  "NEW": {
+    "precision": 0.63,
+    "recall": 0.57,
+    "first_is_right": "9 of 13"
+  }
+}

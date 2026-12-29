@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
-from ask import CHAT_MODEL, answer, chat, retrieve  # noqa: E402
+from ask import CONTEXT, CHAT_MODEL, answer, chat, retrieve, source  # noqa: E402
 import guard  # noqa: E402
 import trace_llm  # noqa: E402
 
@@ -100,9 +100,9 @@ VERDICT = {'type': 'object', 'required': ['supported', 'reason'],
 
 
 def judge(q, text, cited):
-    sources = '\n\n'.join(f'[{n}] {h["text"]}' for n, h in cited) or '(no sources cited)'
+    sources = '\n\n'.join(source(n, h) for n, h in cited) or '(no sources cited)'
     content = chat(timeout=300, body={
-        'model': CHAT_MODEL, 'stream': False, 'format': VERDICT, 'options': {'temperature': 0, 'num_ctx': 8192},
+        'model': CHAT_MODEL, 'stream': False, 'format': VERDICT, 'options': {'temperature': 0, 'num_ctx': CONTEXT},
         'messages': [{'role': 'system', 'content': JUDGE},
                      {'role': 'user', 'content': f'Question: {q}\n\nAnswer: {text}\n\nSources:\n{sources}'}]})
     return json.loads(content)

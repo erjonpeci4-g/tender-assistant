@@ -1,44 +1,44 @@
 {
-  "code": "53877e530a8608c3",
-  "when": "2026-12-15T12:39:47",
+  "code": "b371fc79b155593c",
+  "when": "2026-12-15T21:21:50",
   "facts": 100,
   "correct": {
-    "sq": 0.94,
-    "en": 0.92
+    "sq": 0.99,
+    "en": 0.96
   },
   "cited_right": {
-    "sq": 0.97,
-    "en": 0.94
+    "sq": 0.98,
+    "en": 0.97
   },
   "answered_in_question_language": {
     "sq": 1.0,
-    "en": 0.959
+    "en": 1.0
   },
-  "only_sq_right": 6,
-  "only_en_right": 4,
-  "both_right": 88,
+  "only_sq_right": 4,
+  "only_en_right": 1,
+  "both_right": 95,
   "by_kind": {
     "value": {
-      "sq": 0.92,
+      "sq": 0.96,
       "en": 0.96
     },
     "deadline": {
       "sq": 1.0,
-      "en": 0.92
+      "en": 0.96
     },
     "buyer": {
       "sq": 1.0,
-      "en": 0.95
+      "en": 0.9
     },
     "duration": {
-      "sq": 0.8,
-      "en": 0.8
+      "sq": 1.0,
+      "en": 1.0
     },
     "no_answer": {
-      "sq": 0.933,
-      "en": 0.933
+      "sq": 1.0,
+      "en": 1.0
     }
   },
   "max_gap": 0.05,
-  "gap": 0.02
+  "gap": 0.03
 }

@@ -74,22 +74,27 @@ def card(n):
     return '\n'.join(f'{label}: {n[k]}' for label, k in rows if n.get(k) not in (None, ''))
 
 
+def chunks(n):
+    """Everything searchable about one notice: its details, then its PDFs."""
+    head = f"{n.get('title', '')} ({n.get('buyer', '')})"
+    rows = [(0, card(n))]
+    for rel in n['pdfs']:
+        try:
+            rows += pack(sections(DATA / rel))
+        except Exception as e:  # a broken PDF shouldn't stop the run
+            print(n['id'], rel, 'unreadable:', e)
+    return [{'id': f"{n['id']}-{k}", 'notice_id': n['id'], 'page': page, 'text': f'{head}\n{text}'}
+            for k, (page, text) in enumerate(rows)]
+
+
 def main():
     notices = [json.loads(l) for l in (DATA / 'notices.jsonl').open(encoding='utf8')]
     total = 0
     with (DATA / 'chunks.jsonl').open('w', encoding='utf8') as f:
         for n in notices:
-            head = f"{n.get('title', '')} ({n.get('buyer', '')})"
-            rows = [(0, card(n))]
-            for rel in n['pdfs']:
-                try:
-                    rows += pack(sections(DATA / rel))
-                except Exception as e:  # a broken PDF shouldn't stop the run
-                    print(n['id'], rel, 'unreadable:', e)
-            for k, (page, text) in enumerate(rows):
-                f.write(json.dumps({'id': f"{n['id']}-{k}", 'notice_id': n['id'], 'page': page,
-                                    'text': f'{head}\n{text}'}, ensure_ascii=False) + '\n')
-            total += len(rows)
+            for c in chunks(n):
+                f.write(json.dumps(c, ensure_ascii=False) + '\n')
+                total += 1
     print(f'{total} chunks from {len(notices)} notices')
 
 

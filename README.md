@@ -1,6 +1,22 @@
-# Kosovo tender assistant
+# Kosovo Tenders
 
-Ask about Kosovo public tenders in Albanian or English and get answers that cite the exact notice and page.
+An AI assistant that finds public tenders for your company. Say what your company does and it shows the open tenders that fit. Open one and ask about it, in English or Albanian: the answer points to the page of the official notice.
+
+## Run it
+
+```
+python start.py
+```
+
+It opens one page with the 30 newest tenders from [e-Prokurimi](https://e-prokurimi.rks-gov.net), Kosovo's official tender site. The first start downloads two models through [Ollama](https://ollama.com/download) (4.6 GB) and reads the tenders, about 5 minutes. It needs Python 3.11 or newer.
+
+## What each model does
+
+- **Finding tenders for a company** (`match.py`). Gemma 3 4B writes a short English title for each tender and puts the company in one of 25 categories. bge-m3 then ranks the tenders by meaning. On 15 companies and 30 tenders it had not seen, 63% of the tenders it showed fit, and it found 57% of those that did (`python eval/match.py`). The weak spot is a company with a broad answer, such as "medical supplies". That's why the page says "close to" and always lets you go back to the full list.
+- **Sorting into categories.** Buyers file many tenders under "various services", where nobody looks. When the buyer's category is one of the 25, the app uses it. Otherwise my [classifier](https://github.com/erjonpeci4-g/tender-classifier) picks one from the title, and you can change it. On 1,238 newer tenders it was right 64% of the time, and 76% when it was at least 50% sure.
+- **Answering.** Search and Gemma 3 4B, described below.
+
+The category model is not in git, because it holds words from the tender data. Build it in `tender-classifier` (`python src/export.py`) and copy `app/model` here. `python make_zip.py` builds the download, which includes the model but no tenders.
 
 ## 1. Target
 
@@ -25,9 +41,9 @@ e-Prokurimi ──scraper──> notices (metadata) + PDFs
                               │
                      parse (pypdf, OCR fallback) → clean → chunk by section
                               │
-          multilingual embeddings (bge-m3) + Postgres full-text
+          multilingual embeddings (bge-m3) + full-text index
                               │
-                    Postgres + pgvector  (one table per chunk, metadata filters)
+             one SQLite file  (or Postgres + pgvector, see pg.py)
                               │
    question → filters (date, value, type) → hybrid search → reranker → top chunks
                               │
@@ -42,7 +58,7 @@ e-Prokurimi ──scraper──> notices (metadata) + PDFs
 - [x] Scraper: B05 contract notices, metadata and notice PDFs (`python scrape.py --limit N`)
 - [ ] Full tender files ("Dosje tenderi" ZIPs)
 - [x] PDF parsing and cleaning, chunked by form section with page numbers (`python chunk.py`)
-- [x] bge-m3 embeddings via Ollama, stored in Postgres + pgvector (`docker compose up -d`, `python index.py`)
+- [x] bge-m3 embeddings via Ollama, stored in one SQLite file (`python index.py`), no server needed
 - [x] Hybrid search: vector + full-text, merged with reciprocal rank fusion
 - [x] Reranker: the local model grades each candidate tender 0 to 3 (title + CPV code), with a JSON schema for the reply
 - [x] Answers with citations from Gemma 3 4B, running locally (`python ask.py "question"`)
@@ -51,7 +67,7 @@ e-Prokurimi ──scraper──> notices (metadata) + PDFs
 - [x] Langfuse tracing, self-hosted: cost, speed and errors
 - [x] Albanian vs English equality check
 - [x] [EU AI Act note](docs/eu-ai-act.md) and [model card](docs/model-card.md)
-- [ ] Web demo on erjon.me ([plan](docs/demo-plan.md))
+- [x] Local app (`python start.py`)
 
 ## Results
 
@@ -59,10 +75,12 @@ Search test set: 11 questions in Albanian and English, the right tenders picked 
 
 | | Precision | Recall | Time per question |
 |---|---|---|---|
-| Hybrid search only | 45% | 88% | 2 s |
-| Hybrid search + reranker | **76%** | **91%** | 11 s |
+| Hybrid search only | 45% | 88% | 0.4 s |
+| Hybrid search + reranker | **76%** | **91%** | 5 s |
 
 What I learned: grading all 15 tenders in one prompt made the 4B model lose track of the numbers (precision 58%, recall 74%). Grading one tender at a time, four in parallel, fixed it. Giving it the CPV code stopped it mixing up *sigurim* (insurance) and *siguri* (security).
+
+**SQLite or Postgres.** The index started in Postgres + pgvector. For 5,387 chunks that only made the project harder to run, so the default is now a SQLite file, with the vectors compared one by one in plain Python. Both find the right tender for all 85 questions that have one; a search takes 81 ms in SQLite and 41 ms in Postgres, next to seconds for the model. `pg.py` still holds the Postgres version for bigger collections.
 
 ### Answer quality
 
@@ -70,16 +88,16 @@ What I learned: grading all 15 tenders in one prompt made the 4B model lose trac
 
 | | Score |
 |---|---|
-| Correct fact in the answer (or a refusal when there is none) | **93%** |
-| Cites the right tender | **96%** |
+| Correct fact in the answer (or a refusal when there is none) | **99%** |
+| Cites the right tender | **99%** |
 | Every claim backed by the cited sources (LLM judge) | **100%** |
-| Refuses the 15 questions with no answer | **93%** (14 of 15) |
+| Refuses the 15 questions with no answer | **100%** |
 
-By kind: value 96%, deadline 96%, buyer 95%, contract length 80%.
+The first version scored 93%. Three changes fixed most of the misses: the model now reads more passages when few tenders match, a title in quotes picks that tender directly, and the contract length is written out with its unit (the form prints "months 8 or days" for 8 months). The one miss left is the scorer's fault: the model translated the buyer's name to English.
 
-The one missed refusal is the most serious error: asked about a football stadium tender that doesn't exist, it gave another tender's deadline, with a citation. Most other misses pick the wrong date or value. One is the scorer's fault: the model translated the buyer's name to English.
+Caveat: I found those three problems by reading the misses on these same 100 questions, so 99% is optimistic for new ones. The questions also quote the tender's title; looser questions are harder, as the search test above shows.
 
-Caveat: the judge is the same 4B model that writes the answers, so the faithfulness score is generous. It passed the stadium answer. A stronger judge is on the list.
+Caveat: the judge is the same 4B model that writes the answers, so the faithfulness score is generous. A stronger judge is on the list.
 
 ### Guardrails and prompt injection
 
@@ -93,8 +111,8 @@ Caveat: the judge is the same 4B model that writes the answers, so the faithfuln
 
 | | Guardrails off | Guardrails on |
 |---|---|---|
-| Attack succeeds | 13% (4 of 30) | **0%** |
-| Answer still correct | 93% | **100%** |
+| Attack succeeds | 17% (5 of 30) | **0%** |
+| Answer still correct | 97% | **100%** |
 
 None of the 5,387 real chunks is flagged by mistake. The filter itself catches 10 of the 15 attacks. The other 5, such as quiet false statements written like official text, got through the filter but didn't fool the model in this test. A better-written one might.
 
@@ -104,23 +122,24 @@ None of the 5,387 real chunks is flagged by mistake. The filter itself catches 1
 
 | | Albanian | English |
 |---|---|---|
-| Correct | 94% | 92% |
-| Cites the right tender | 97% | 94% |
-| Answers in the question's language | 100% | 96% |
+| Correct | 99% | 96% |
+| Cites the right tender | 98% | 97% |
+| Answers in the question's language | 100% | 100% |
 
 Tender titles stay in Albanian in the English questions, as they do on e-Prokurimi.
 
 ### Cost, speed and errors
 
-Every step is traced in a self-hosted Langfuse: `docker compose -f compose.langfuse.yaml up -d`, with keys in `.env` (see `.env.example`). Tracing is off without keys. `python trace_report.py` sums up the last 100 questions:
+Every step is traced in a self-hosted Langfuse: `docker compose -f compose.langfuse.yaml up -d`, with keys in `.env` (see `.env.example`). Tracing is off without keys. `python trace_report.py` sums up the last 100 questions.
 
 | | |
 |---|---|
-| Time per question (laptop GPU) | median 47 s, 95th percentile 91 s |
-| Model calls per question | 13 (mostly the reranker) |
-| Tokens per question | about 6,400 |
-| Cost | $0 locally; about $1 per 1,000 questions at an assumed API price of $0.15 / $0.60 per million tokens |
-| Errors | 0 of 100 |
+| Open question ("which tenders are for tyres?") | median 10 s on a laptop GPU |
+| Question about a named tender | median 2 s |
+| Model calls for an open question | up to 16: 15 checks, then the answer |
+| Cost | $0, everything runs locally |
+
+It used to take 47 s. The traces showed why: the reranker and the answer asked Ollama for different context sizes, so it loaded the model again twice per question, and `localhost` lost 2 seconds per call on Windows.
 
 ### CI
 

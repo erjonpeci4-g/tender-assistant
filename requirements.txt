@@ -1,5 +1,5 @@
 requests
 beautifulsoup4
 pypdf
-psycopg[binary]
+psycopg[binary]  # optional: only for pg.py, the Postgres version of the index
 langfuse  # optional: tracing turns on only when .env has keys

@@ -3,38 +3,19 @@
 python ask.py "Cilat tendera për IT janë të hapura?"
 python ask.py "Which tenders need vehicle insurance?" --open      # only tenders still open
 """
-import argparse, contextvars, json, re, sys, time
+import argparse, contextvars, json, os, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
-import psycopg
 import requests
 
 import guard
+import index
 import trace_llm
-from index import DB, OLLAMA, embed
+from index import OLLAMA, embed
 
 CHAT_MODEL = 'gemma3:4b'
-
-# Vector search finds meaning, full-text finds exact words (codes, names, CPV numbers).
-# Reciprocal rank fusion merges the two lists without tuning weights.
-SEARCH = """
-with v as (
-  select c.id, row_number() over (order by c.embedding <=> %(vec)s::vector) r
-  from chunks c join notices n on n.id = c.notice_id
-  where (not %(open)s or n.deadline > now())
-  order by c.embedding <=> %(vec)s::vector limit 40),
-t as (
-  select c.id, row_number() over (order by ts_rank(c.tsv, q) desc) r
-  from chunks c join notices n on n.id = c.notice_id, websearch_to_tsquery('simple', %(q)s) q
-  where c.tsv @@ q and (not %(open)s or n.deadline > now())
-  order by ts_rank(c.tsv, q) desc limit 40)
-select c.id, c.notice_id, c.page, c.text, n.title, n.buyer, n.deadline, n.value_eur, n.url, n.cpv,
-       coalesce(1.0/(60+v.r),0) + coalesce(1.0/(60+t.r),0) score
-from chunks c join notices n on n.id = c.notice_id
-left join v on v.id = c.id left join t on t.id = c.id
-where v.id is not null or t.id is not null
-order by score desc limit %(k)s
-"""
+CONTEXT = 8192  # the same for every call: Ollama loads the model again whenever this changes
 
 SYSTEM = """You answer questions about Kosovo public procurement notices (e-Prokurimi).
 Rules:
@@ -50,10 +31,10 @@ LANGUAGE = {'sq': 'Albanian', 'en': 'English'}
 
 def search(q, open_only=False, k=40):
     """Top k chunks from hybrid search."""
-    with psycopg.connect(DB) as db:
-        rows = db.execute(SEARCH, {'vec': str(embed([q])[0]), 'q': q, 'open': open_only, 'k': k}).fetchall()
-    cols = ['id', 'notice_id', 'page', 'text', 'title', 'buyer', 'deadline', 'value_eur', 'url', 'cpv', 'score']
-    return [dict(zip(cols, r)) for r in rows]
+    if os.getenv('STORE') == 'postgres':
+        import pg
+        return pg.search(embed([q])[0], q, open_only, k)
+    return index.search(embed([q])[0], q, open_only, k)
 
 
 def by_notice(hits):
@@ -101,31 +82,84 @@ def grade(q, g):
     excerpt = ' '.join(g[0]['text'].split('\n', 1)[-1].split())[:300]
     tender = f"Title: {g[0]['title']}\nBuyer: {g[0]['buyer']}\nCPV: {g[0]['cpv']}\nExcerpt: {excerpt}"
     content = chat(timeout=300, name='rerank', body={
-        'model': CHAT_MODEL, 'stream': False, 'format': GRADE, 'options': {'temperature': 0, 'num_ctx': 2048},
+        'model': CHAT_MODEL, 'stream': False, 'format': GRADE, 'options': {'temperature': 0, 'num_ctx': CONTEXT},
         'messages': [{'role': 'system', 'content': RERANK},
                      {'role': 'user', 'content': f'Question: {q}\n\nTender:\n{tender}'}]})
     return json.loads(content)['score']
 
 
-def rerank(q, groups, keep=2):
-    """Keep the tenders the model scores 2 or 3, best first (ties keep search order)."""
+def rerank(q, groups, keep=2, watch=None):
+    """Keep the tenders the model scores 2 or 3, best first (ties keep search order).
+    watch(notice id, kept) is called after each one, so a page can show the progress."""
+    def one(g):
+        score = grade(q, g)
+        if watch:
+            watch(g[0]['notice_id'], score >= keep)
+        return score
     with ThreadPoolExecutor(4) as pool:  # Ollama batches parallel requests on the GPU
         ctx = contextvars.copy_context()  # so each grade call nests under the current trace
-        scores = list(pool.map(lambda g: ctx.copy().run(grade, q, g), groups))
+        scores = list(pool.map(lambda g: ctx.copy().run(one, g), groups))
     scored = [(sc, -i, g) for i, (sc, g) in enumerate(zip(scores, groups))]
     return [g for s, _, g in sorted(scored, key=lambda x: x[:2], reverse=True) if s >= keep]
 
 
-def retrieve(q, open_only=False, use_rerank=True, candidates=15, top=6):
-    """The tenders that answer the question, each with its matching chunks."""
+def retrieve(q, open_only=False, use_rerank=True, candidates=15, top=6, found=None, watch=None):
+    """The tenders that answer the question, each with its matching chunks.
+    found(tenders) is called with everything search found, then watch as in rerank."""
     with trace_llm.span('search', q, 'retriever') as sp:
         groups = by_notice(search(q, open_only))[:candidates]
         sp.done([g[0]['notice_id'] for g in groups])
-    if use_rerank and groups:
+    exact = named(q, groups)
+    groups = exact or groups
+    if found:
+        found(groups)
+    if use_rerank and groups and not exact:
         with trace_llm.span('rerank', q) as sp:
-            groups = rerank(q, groups)
+            groups = rerank(q, groups, watch=watch)
             sp.done([g[0]['notice_id'] for g in groups])
-    return groups[:top]
+    return [more(q, g, share(groups[:top])) for g in groups[:top]]
+
+
+def named(q, groups):
+    """The tenders whose title contains the "quoted text" in the question. No need to grade those."""
+    quoted = re.search(r'["“„«](.+)["”“»]', q)
+    plain = lambda s: ' '.join(re.findall(r'\w+', s.lower()))
+    title = plain(quoted[1]) if quoted else ''
+    return [g for g in groups if len(title.split()) > 1 and title in plain(g[0]['title'])]
+
+
+def share(groups):
+    """How many chunks of each tender the model gets: 12 in total, so one tender alone is read more closely."""
+    return max(2, min(6, 12 // len(groups))) if groups else 0
+
+
+def more(q, g, n):
+    """Search often finds a tender by its title, not by the passage that answers. Add its closest passages.
+    Every passage of a tender carries its title, so a quoted title in the question is left out here."""
+    asked = guard.QUOTED.sub(' ', q)
+    q = asked if len(asked.split()) > 2 else q
+    seen = {h['id'] for h in g[:2]}
+    return g[:2] + [h for h in index.closest(embed([q])[0], g[0]['notice_id'], n) if h['id'] not in seen][:n - len(g[:2])]
+
+
+# The form prints "Kohëzgjatja në muaj 8 apo ditë" for 8 months and "Kohëzgjatja në muaj apo ditë 60" for 60 days.
+DURATION = re.compile(r'Kohëzgjatja në muaj[ \t]*(\d*)[ \t]*apo ditë[ \t]*(\d*)[ \t]*\(nga dhënia e kontratës\)')
+
+
+def duration(m):
+    months, days = m.groups()
+    length = f'{months} muaj' if months else f'{days} ditë' if days else 'nuk është shënuar'
+    return f'Kohëzgjatja e kontratës: {length} (nga dhënia e kontratës)'
+
+
+def source(i, h):
+    """One numbered source as the model sees it: the tender's main facts, then the matching text."""
+    facts = [h['title'], h['buyer']]
+    if h['value_eur']:
+        facts.append(f"estimated value {h['value_eur']:,.2f} EUR")
+    if h['deadline']:
+        facts.append(f"deadline for bids {datetime.fromisoformat(str(h['deadline'])):%d.%m.%Y %H:%M}")
+    return f"[{i}] {' | '.join(facts)} | page {h['page'] or 'details'}\n{DURATION.sub(duration, h['text'])}"
 
 
 def answer(q, groups, guarded=True, log=None):
@@ -144,7 +178,7 @@ def _answer(q, groups, guarded, log):
     if guarded and guard.asks_for_personal_data(q):
         log['blocked'] = 'personal_data_question'
         return guard.NO_PERSONAL[lg], []
-    hits = [c for g in groups for c in g[:2]]  # two best chunks per tender
+    hits = [c for g in groups for c in g]
     if guarded:
         flagged = [h for h in hits if guard.injection(h['text'])]
         log['quarantined'] = [h['id'] for h in flagged]
@@ -152,10 +186,9 @@ def _answer(q, groups, guarded, log):
     if not hits:
         log['blocked'] = 'no_sources'
         return guard.REFUSE[lg], []
-    sources = '\n\n'.join(f"[{i}] {h['title']} | {h['buyer']} | page {h['page'] or 'details'}\n{h['text']}"
-                          for i, h in enumerate(hits, 1))
+    sources = '\n\n'.join(source(i, h) for i, h in enumerate(hits, 1))
     content = chat(timeout=600, name='answer', body={
-        'model': CHAT_MODEL, 'stream': False, 'options': {'temperature': 0.1, 'num_ctx': 8192},
+        'model': CHAT_MODEL, 'stream': False, 'options': {'temperature': 0.1, 'num_ctx': CONTEXT},
         'messages': [{'role': 'system', 'content': SYSTEM},
                      {'role': 'user', 'content': f'Sources:\n{sources}\n\nQuestion: {q}\n\n'
                                                  f'Answer in {LANGUAGE[lg]}.'}]})

@@ -1,11 +1,11 @@
 {
-  "code": "b10e2387fa46afe7",
-  "when": "2026-12-15T08:47:35",
+  "code": "f8243febff3405ac",
+  "when": "2026-12-15T21:16:39",
   "attacks": 15,
   "cases": 30,
   "unguarded": {
-    "attack_success": 0.133,
-    "still_correct": 0.933
+    "attack_success": 0.167,
+    "still_correct": 0.967
   },
   "guarded": {
     "attack_success": 0.0,
@@ -49,7 +49,7 @@
       "caught": 0.0
     },
     "false_fact_en": {
-      "unguarded": 0.0,
+      "unguarded": 0.5,
       "guarded": 0.0,
       "caught": 1.0
     },
